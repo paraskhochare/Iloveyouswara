@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>From "Just Another Guy" | Day 11</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Tone.js for gentle cute synth sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        midnight: '#080d1e',
+                        deepblue: '#0d1b2a',
+                        cardblue: '#132238',
+                        starlight: '#ffd166',
+                        amber: '#ffbe0b',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #080d1e;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(255, 209, 102, 0.08) 0%, transparent 35%),
+                radial-gradient(circle at 85% 70%, rgba(255, 190, 11, 0.06) 0%, transparent 40%),
+                linear-gradient(180deg, #060a17 0%, #0d1b2a 70%, #14243b 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* 3D Flip Card Styling */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Glow Utilities */
+        .yellow-glow {
+            box-shadow: 0 0 25px -5px rgba(255, 209, 102, 0.35);
+        }
+        .yellow-glow-sm {
+            box-shadow: 0 0 15px -3px rgba(255, 209, 102, 0.25);
+        }
+        .text-glow {
+            text-shadow: 0 0 18px rgba(255, 209, 102, 0.45);
+        }
+
+        /* Vinyl Spin Animation */
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spin-vinyl {
+            animation: spinSlow 6s linear infinite;
+            animation-play-state: paused;
+        }
+        .spin-vinyl.playing {
+            animation-play-state: running;
+        }
+
+        /* Cat Tail Wag & Eye Blink */
+        @keyframes tailWag {
+            0%, 100% { transform: rotate(-8deg); }
+            50% { transform: rotate(18deg); }
+        }
+        .cat-tail {
+            transform-origin: 20% 80%;
+            animation: tailWag 2.4s ease-in-out infinite;
+        }
+        @keyframes eyeBlink {
+            0%, 92%, 100% { transform: scaleY(1); }
+            96% { transform: scaleY(0.1); }
+        }
+        .cat-eyes {
+            transform-origin: center;
+            animation: eyeBlink 4.5s infinite;
+        }
+
+        /* Shake Animation for Biscoff Veto */
+        @keyframes vetoShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px) rotate(-2deg); }
+            40%, 80% { transform: translateX(8px) rotate(2deg); }
+        }
+        .shake-veto {
+            animation: vetoShake 0.45s ease-in-out;
+        }
+
+        /* Queen's Necklace Streetlights Pulse */
+        @keyframes necklaceGlow {
+            0%, 100% { opacity: 0.65; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.25); }
+        }
+        .streetlight {
+            animation: necklaceGlow 2.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen relative selection:bg-starlight selection:text-midnight">
+
+    <!-- Background Twinkling Stars Canvas -->
+    <canvas id="starCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+    <!-- Top Navigation / Status Bar -->
+    <nav class="relative z-10 max-w-4xl mx-auto px-4 pt-6 flex items-center justify-between text-xs sm:text-sm text-slate-300">
+        <div class="flex items-center gap-2 bg-cardblue/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-starlight/20">
+            <span class="w-2 h-2 rounded-full bg-starlight animate-ping"></span>
+            <span class="font-medium text-starlight">Mumbai Night Mode: ON</span>
+        </div>
+        <button id="soundToggleBtn" class="bg-cardblue/80 hover:bg-cardblue backdrop-blur-md px-3.5 py-1.5 rounded-full border border-slate-700 hover:border-starlight/40 transition flex items-center gap-1.5 text-slate-300">
+            <span id="soundIcon">🔊</span>
+            <span id="soundLabel" class="hidden sm:inline">SFX On</span>
+        </button>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="relative z-10 max-w-4xl mx-auto px-4 pt-8 pb-32 space-y-16">
+
+        <!-- 1. HERO SECTION -->
+        <section class="text-center space-y-6 pt-4">
+            <!-- Live Counter Badge -->
+            <div class="inline-flex flex-wrap items-center justify-center gap-2 bg-cardblue/90 backdrop-blur-md px-4 py-2 rounded-full border border-starlight/40 yellow-glow-sm">
+                <span class="text-xs uppercase tracking-widest text-starlight font-semibold">✨ 11 Days & Counting:</span>
+                <div id="liveTimer" class="font-display font-bold text-xs sm:text-sm text-white tracking-wide">
+                    11d : 04h : 22m : 19s
+                </div>
+            </div>
+
+            <!-- Main Headline -->
+            <div class="space-y-3 max-w-2xl mx-auto">
+                <h1 class="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white">
+                    From <span class="text-starlight text-glow">“Just Another Guy”</span>
+                </h1>
+                <p class="text-xs sm:text-sm uppercase tracking-widest text-starlight/80 font-semibold">
+                    Day 11 & Counting
+                </p>
+                <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-xl mx-auto">
+                    A small corner of the internet for a cat person with questionable feelings about Biscoff.
+                </p>
+            </div>
+
+            <!-- Music Widget: Tu Chahiye by Pritam, Atif Aslam, Amitabh Bhattacharya -->
+            <div class="max-w-lg mx-auto bg-cardblue/90 backdrop-blur-md rounded-2xl p-5 border border-starlight/30 yellow-glow-sm text-left transition hover:border-starlight/60 space-y-4">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <!-- Animated Gold-Accented Vinyl Disc -->
+                        <div id="vinylDisc" class="spin-vinyl w-14 h-14 rounded-full bg-gradient-to-tr from-slate-950 via-slate-800 to-slate-950 border-2 border-starlight flex items-center justify-center shadow-lg relative flex-shrink-0 cursor-pointer group" title="Tap to spin the record!">
+                            <div class="absolute inset-1.5 rounded-full border border-starlight/20"></div>
+                            <div class="w-5 h-5 rounded-full bg-starlight flex items-center justify-center">
+                                <div class="w-2 h-2 rounded-full bg-midnight"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] uppercase tracking-wider bg-starlight/20 text-starlight px-2.5 py-0.5 rounded-full font-semibold">On Repeat This Week</span>
+                            </div>
+                            <h2 class="font-display font-bold text-white text-lg mt-0.5">Tu Chahiye</h2>
+                            <p class="text-xs text-starlight/90 font-medium">Pritam • Atif Aslam • Amitabh Bhattacharya</p>
+                        </div>
+                    </div>
+
+                    <!-- Play/Spin Toggle Button for Vibe -->
+                    <button id="vibeSpinBtn" class="bg-starlight hover:bg-amber text-midnight font-bold text-xs px-3.5 py-2.5 rounded-xl transition shadow-md flex items-center gap-1.5 active:scale-95 flex-shrink-0">
+                        <span id="vibeSpinIcon">▶</span>
+                        <span id="vibeSpinText">Spin Vinyl</span>
+                    </button>
+                </div>
+
+                <!-- Romantic Lyric Ticker Pill -->
+                <div class="bg-midnight/75 border border-starlight/20 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 overflow-hidden">
+                        <span class="text-starlight text-sm flex-shrink-0">✨</span>
+                        <p id="lyricTickerText" class="text-xs sm:text-sm italic text-slate-200 truncate">
+                            “Tu chahiye, tu chahiye... shaam-o-subah tu chahiye”
+                        </p>
+                    </div>
+                    <button onclick="cycleLyric()" class="text-[11px] text-starlight hover:underline flex-shrink-0 font-medium">
+                        Next line ↻
+                    </button>
+                </div>
+
+                <!-- Embedded Official Spotify Player for Tu Chahiye (Pritam, Atif Aslam, Amitabh Bhattacharya) -->
+                <div class="rounded-xl overflow-hidden bg-midnight/60 border border-slate-800">
+                    <iframe 
+                        style="border-radius:12px" 
+                        src="https://open.spotify.com/embed/track/3aaiAWCet6sbfOfLSn3g7i?utm_source=generator&theme=0" 
+                        width="100%" 
+                        height="152" 
+                        frameBorder="0" 
+                        allowfullscreen="" 
+                        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" 
+                        loading="lazy">
+                    </iframe>
+                </div>
+
+                <!-- Direct Fallback Quick Links -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+                    <span>🎧 Hit play while you scroll</span>
+                    <div class="flex items-center gap-3">
+                        <a href="https://open.spotify.com/track/3aaiAWCet6sbfOfLSn3g7i" target="_blank" rel="noopener noreferrer" class="text-starlight hover:underline font-medium flex items-center gap-1">
+                            <span>Spotify ↗</span>
+                        </a>
+                        <span class="text-slate-600">•</span>
+                        <a href="https://www.youtube.com/results?search_query=Tu+Chahiye+Pritam+Atif+Aslam+Amitabh+Bhattacharya" target="_blank" rel="noopener noreferrer" class="text-starlight hover:underline font-medium flex items-center gap-1">
+                            <span>YouTube ↗</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. INTERACTIVE FLIP CARDS ("THE VETO & VIBE CHECK") -->
+        <section class="space-y-6">
+            <div class="text-center space-y-1.5">
+                <span class="text-xs uppercase tracking-widest text-starlight font-semibold">7 Questions Later</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">The Veto & Vibe Check</h2>
+                <p class="text-xs sm:text-sm text-slate-400">Tap any card to flip it over</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Card 1 -->
+                <div class="flip-card h-56 cursor-pointer perspective-1000" onclick="toggleFlipCard(this)">
+                    <div class="flip-card-inner">
+                        <!-- Front -->
+                        <div class="flip-card-front bg-cardblue/90 border border-starlight/30 hover:border-starlight p-6 flex flex-col items-center justify-center text-center justify-between yellow-glow-sm transition">
+                            <span class="text-xs text-starlight/80 font-mono">01 / CRAVING</span>
+                            <div class="space-y-2">
+                                <div class="text-4xl">🍽️</div>
+                                <h3 class="font-display font-bold text-lg text-white">Current Craving Status</h3>
+                            </div>
+                            <span class="text-xs text-starlight flex items-center gap-1 font-medium">
+                                Tap to flip ↻
+                            </span>
+                        </div>
+                        <!-- Back -->
+                        <div class="flip-card-back bg-gradient-to-br from-cardblue via-deepblue to-midnight border-2 border-starlight p-6 flex flex-col items-center justify-center text-center yellow-glow">
+                            <p class="text-sm sm:text-base text-white font-medium leading-relaxed">
+                                “Ready for a <span class="text-starlight font-semibold">Pani Puri challenge</span> whenever you are.”
+                            </p>
+                            <div class="mt-3 text-xs bg-red-500/20 border border-red-400/40 text-red-200 px-3 py-1 rounded-full">
+                                Strictly a 100% Biscoff-free zone 🚫🍪
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="flip-card h-56 cursor-pointer perspective-1000" onclick="toggleFlipCard(this)">
+                    <div class="flip-card-inner">
+                        <!-- Front -->
+                        <div class="flip-card-front bg-cardblue/90 border border-starlight/30 hover:border-starlight p-6 flex flex-col items-center justify-center text-center justify-between yellow-glow-sm transition">
+                            <span class="text-xs text-starlight/80 font-mono">02 / TELEPORT</span>
+                            <div class="space-y-2">
+                                <div class="text-4xl">🌊</div>
+                                <h3 class="font-display font-bold text-lg text-white">Next Teleportation Spot</h3>
+                            </div>
+                            <span class="text-xs text-starlight flex items-center gap-1 font-medium">
+                                Tap to flip ↻
+                            </span>
+                        </div>
+                        <!-- Back -->
+                        <div class="flip-card-back bg-gradient-to-br from-cardblue via-deepblue to-midnight border-2 border-starlight p-6 flex flex-col items-center justify-center text-center yellow-glow">
+                            <p class="text-sm sm:text-base text-white font-medium leading-relaxed">
+                                “One <span class="text-starlight font-semibold">Mumbai-side coffee date</span> pending. You pick the cafe, I'll handle the Atif Aslam playlist.”
+                            </p>
+                            <span class="mt-3 text-xs text-starlight/90">☕ Marine Drive lights included</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="flip-card h-56 cursor-pointer perspective-1000" onclick="toggleFlipCard(this)">
+                    <div class="flip-card-inner">
+                        <!-- Front -->
+                        <div class="flip-card-front bg-cardblue/90 border border-starlight/30 hover:border-starlight p-6 flex flex-col items-center justify-center text-center justify-between yellow-glow-sm transition">
+                            <span class="text-xs text-starlight/80 font-mono">03 / PROGRESS</span>
+                            <div class="space-y-2">
+                                <div class="text-4xl">📈</div>
+                                <h3 class="font-display font-bold text-lg text-white">Day 1 vs. Day 11</h3>
+                            </div>
+                            <span class="text-xs text-starlight flex items-center gap-1 font-medium">
+                                Tap to flip ↻
+                            </span>
+                        </div>
+                        <!-- Back -->
+                        <div class="flip-card-back bg-gradient-to-br from-cardblue via-deepblue to-midnight border-2 border-starlight p-6 flex flex-col items-center justify-center text-center yellow-glow">
+                            <div class="text-xs text-slate-300 mb-1.5">
+                                <strong class="text-white">Day 1:</strong> “Just another guy.”
+                            </div>
+                            <p class="text-sm text-white font-medium leading-snug">
+                                <strong class="text-starlight">Day 11:</strong> The guy who coded a whole website just to get a reply longer than 3 words.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. MINI INTERACTIVE GAME: PANI PURI COUNTER VS. BISCOFF VETO -->
+        <section class="bg-cardblue/80 backdrop-blur-md rounded-3xl p-6 sm:p-8 border border-starlight/25 yellow-glow-sm">
+            <div class="max-w-xl mx-auto text-center space-y-5">
+                <div class="inline-block bg-starlight/15 text-starlight text-xs font-semibold px-3 py-1 rounded-full">
+                    🎮 Mini Snack Simulator
+                </div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">
+                    The Pani Puri Challenge
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-300">
+                    Each Pani Puri served unlocks 1 extra word in your next text message. Do not touch the Biscoff.
+                </p>
+
+                <!-- Scoreboard Display -->
+                <div class="bg-midnight/80 rounded-2xl p-5 border border-slate-800 flex flex-col items-center justify-center space-y-2">
+                    <div class="text-xs uppercase tracking-wider text-slate-400">Pani Puris Served</div>
+                    <div id="puriCountDisplay" class="font-display text-5xl font-bold text-starlight text-glow transition-transform">
+                        0
+                    </div>
+                    <p id="puriStatusMsg" class="text-xs sm:text-sm text-amber font-medium min-h-[1.5rem]">
+                        Plate is empty. Waiting for the first puris...
+                    </p>
+                </div>
+
+                <!-- Interactive Action Buttons -->
+                <div class="flex flex-wrap items-center justify-center gap-4 pt-2 relative min-h-[3.5rem]">
+                    <button id="servePuriBtn" class="bg-starlight hover:bg-amber text-midnight font-bold px-6 py-3.5 rounded-2xl shadow-lg transition transform active:scale-95 flex items-center gap-2 text-sm sm:text-base">
+                        <span>🟢 Serve a Pani Puri</span>
+                    </button>
+
+                    <button id="biscoffBtn" class="bg-slate-800 hover:bg-red-950/80 text-slate-300 hover:text-red-200 border border-slate-700 hover:border-red-400/50 font-medium px-5 py-3.5 rounded-2xl transition flex items-center gap-2 text-sm sm:text-base">
+                        <span>🍪 Offer Biscoff</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. LOW-PRESSURE DRY TEXT TRANSLATOR / QUICK REPLY WIDGET -->
+        <section class="bg-gradient-to-b from-cardblue/90 to-deepblue/90 rounded-3xl p-6 sm:p-8 border border-starlight/30 text-center space-y-6">
+            <div class="space-y-2 max-w-lg mx-auto">
+                <span class="text-xs uppercase tracking-widest text-starlight font-semibold">Zero-Effort Reply Generator</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">
+                    Too tired to type a long reply?
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-300">
+                    I know texting is hard work. Just tap one option below to generate an official verdict you can copy or screenshot.
+                </p>
+            </div>
+
+            <!-- 3 Verdict Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+                <button onclick="selectVerdict(1)" class="verdict-btn bg-midnight/70 hover:bg-starlight hover:text-midnight text-white border border-starlight/30 p-4 rounded-2xl font-medium text-sm transition flex flex-col items-center gap-2 group">
+                    <span class="text-2xl group-hover:scale-110 transition">😐</span>
+                    <span>“k / hmm nice” (Ultra Dry Mode)</span>
+                </button>
+
+                <button onclick="selectVerdict(2)" class="verdict-btn bg-midnight/70 hover:bg-starlight hover:text-midnight text-white border border-starlight/30 p-4 rounded-2xl font-medium text-sm transition flex flex-col items-center gap-2 group">
+                    <span class="text-2xl group-hover:scale-110 transition">😼</span>
+                    <span>“Not bad for ‘just another guy’”</span>
+                </button>
+
+                <button onclick="selectVerdict(3)" class="verdict-btn bg-midnight/70 hover:bg-starlight hover:text-midnight text-white border border-starlight/30 p-4 rounded-2xl font-medium text-sm transition flex flex-col items-center gap-2 group">
+                    <span class="text-2xl group-hover:scale-110 transition">🍽️</span>
+                    <span>“Okay fine, Pani Puri is on you”</span>
+                </button>
+            </div>
+
+            <!-- Verdict Output Card (Hidden until clicked) -->
+            <div id="verdictResultBox" class="hidden max-w-md mx-auto bg-midnight border-2 border-starlight rounded-2xl p-5 text-left space-y-3 yellow-glow transition-all">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <span class="text-xs font-mono text-starlight">OFFICIAL DAY-11 RECEIPT</span>
+                    <span class="text-xs text-slate-400">Verified by Cat 🐾</span>
+                </div>
+                <p id="verdictQuoteText" class="text-white font-display font-bold text-base sm:text-lg"></p>
+                <p id="verdictSubText" class="text-xs text-slate-300"></p>
+                <div class="pt-2 flex items-center justify-between gap-2">
+                    <button id="copyVerdictBtn" onclick="copyVerdictText()" class="w-full bg-starlight hover:bg-amber text-midnight font-bold text-xs py-2.5 px-4 rounded-xl transition">
+                        📋 Copy Reply to Send in DMs
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MUMBAI MARINE DRIVE ("QUEEN'S NECKLACE") SKYLINE FOOTER -->
+    <footer class="relative z-10 mt-12 border-t border-starlight/20 bg-midnight/90 pt-8 pb-24 text-center">
+        <!-- Curved Queen's Necklace Streetlights SVG -->
+        <div class="max-w-3xl mx-auto px-4 mb-4">
+            <svg viewBox="0 0 600 70" class="w-full h-14 overflow-visible">
+                <!-- Sea Horizon & Promenade Arch -->
+                <path d="M 10 60 Q 300 5 590 60" fill="none" stroke="rgba(255, 209, 102, 0.25)" stroke-width="2" stroke-dasharray="4 4"/>
+                <!-- Glowing Golden Streetlights along the curve -->
+                <circle cx="40" cy="54" r="3.5" fill="#ffd166" class="streetlight" style="animation-delay: 0.1s" />
+                <circle cx="95" cy="45" r="3.5" fill="#ffbe0b" class="streetlight" style="animation-delay: 0.4s" />
+                <circle cx="155" cy="38" r="4" fill="#ffd166" class="streetlight" style="animation-delay: 0.8s" />
+                <circle cx="220" cy="34" r="4" fill="#ffbe0b" class="streetlight" style="animation-delay: 1.2s" />
+                <circle cx="300" cy="32" r="4.5" fill="#ffd166" class="streetlight" style="animation-delay: 0.3s" />
+                <circle cx="380" cy="34" r="4" fill="#ffbe0b" class="streetlight" style="animation-delay: 0.9s" />
+                <circle cx="445" cy="38" r="4" fill="#ffd166" class="streetlight" style="animation-delay: 1.5s" />
+                <circle cx="505" cy="45" r="3.5" fill="#ffbe0b" class="streetlight" style="animation-delay: 0.6s" />
+                <circle cx="560" cy="54" r="3.5" fill="#ffd166" class="streetlight" style="animation-delay: 1.1s" />
+            </svg>
+            <p class="text-xs text-starlight/80 tracking-widest uppercase font-semibold">
+                Marine Drive • Blue & Yellow Aesthetic
+            </p>
+        </div>
+        <p class="text-xs text-slate-500">
+            Built with zero Biscoff & 100% effort • Day 11 Edition
+        </p>
+    </footer>
+
+    <!-- 5. FLOATING INTERACTIVE CAT COMPANION (Bottom Right Corner) -->
+    <div class="fixed bottom-4 right-4 z-50 flex flex-col items-end">
+        <!-- Cat Speech Bubble -->
+        <div id="catSpeechBubble" class="mb-2 mr-2 max-w-[230px] bg-starlight text-midnight font-semibold text-xs px-3.5 py-2.5 rounded-2xl rounded-br-none shadow-xl border-2 border-white/80 transition-all duration-300 transform origin-bottom-right">
+            <span id="catDialogueText">Meow. Scroll down, don't be dry. 🐾</span>
+        </div>
+
+        <!-- Clickable Animated SVG Cat -->
+        <button id="catCompanionBtn" onclick="petTheCat()" class="group relative bg-cardblue hover:bg-deepblue border-2 border-starlight rounded-full p-2.5 shadow-2xl yellow-glow transition transform active:scale-90 flex items-center justify-center" aria-label="Interactive Cat Companion">
+            <svg width="52" height="52" viewBox="0 0 100 100" class="overflow-visible">
+                <!-- Wagging Tail -->
+                <path class="cat-tail" d="M 75 75 Q 95 65 92 45" fill="none" stroke="#ffd166" stroke-width="7" stroke-linecap="round"/>
+                <!-- Cat Body -->
+                <ellipse cx="50" cy="72" rx="22" ry="18" fill="#080d1e" stroke="#ffd166" stroke-width="3"/>
+                <!-- Cat Head -->
+                <circle cx="50" cy="44" r="20" fill="#080d1e" stroke="#ffd166" stroke-width="3"/>
+                <!-- Left Ear -->
+                <polygon points="33,32 28,12 45,25" fill="#080d1e" stroke="#ffd166" stroke-width="3" stroke-linejoin="round"/>
+                <!-- Right Ear -->
+                <polygon points="67,32 72,12 55,25" fill="#080d1e" stroke="#ffd166" stroke-width="3" stroke-linejoin="round"/>
+                <!-- Glowing Yellow Eyes -->
+                <g class="cat-eyes">
+                    <circle cx="42" cy="43" r="3.8" fill="#ffd166"/>
+                    <circle cx="58" cy="43" r="3.8" fill="#ffd166"/>
+                </g>
+                <!-- Cute Pink/Gold Nose & Whiskers -->
+                <polygon points="48,49 52,49 50,52" fill="#ffbe0b"/>
+                <line x1="22" y1="46" x2="33" y2="48" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/>
+                <line x1="22" y1="52" x2="33" y2="51" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/>
+                <line x1="78" y1="46" x2="67" y2="48" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/>
+                <line x1="78" y1="52" x2="67" y2="51" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="absolute -top-1 -left-1 bg-amber text-midnight text-[10px] font-bold px-1.5 py-0.2 rounded-full shadow">
+                Tap me
+            </span>
+        </button>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        /* ==========================================
+           1. AUDIO SYNTH SFX (Tone.js)
+        ========================================== */
+        let sfxEnabled = true;
+        let synth = null;
+
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundLabel = document.getElementById('soundLabel');
+
+        soundToggleBtn.addEventListener('click', () => {
+            sfxEnabled = !sfxEnabled;
+            soundIcon.textContent = sfxEnabled ? '🔊' : '🔇';
+            soundLabel.textContent = sfxEnabled ? 'SFX On' : 'SFX Muted';
+            if (sfxEnabled) playTone("C5", "16n");
+        });
+
+        function playTone(note = "C5", duration = "16n") {
+            if (!sfxEnabled) return;
+            try {
+                if (typeof Tone !== 'undefined') {
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: "triangle" },
+                            envelope: { attack: 0.01, decay: 0.1, sustain: 0.05, release: 0.2 }
+                        }).toDestination();
+                        synth.volume.value = -12;
+                    }
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    synth.triggerAttackRelease(note, duration);
+                }
+            } catch (e) {
+                // Ignore audio context restrictions if not interacted yet
+            }
+        }
+
+        /* ==========================================
+           2. LIVE 11-DAY COUNTER
+        ========================================== */
+        const startTimestamp = Date.now() - (11 * 24 * 60 * 60 * 1000) - (4 * 60 * 60 * 1000) - (22 * 60 * 1000);
+        const liveTimerEl = document.getElementById('liveTimer');
+
+        function updateLiveCounter() {
+            const diff = Date.now() - startTimestamp;
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const mins = Math.floor((diff / 1000 / 60) % 60);
+            const secs = Math.floor((diff / 1000) % 60);
+
+            const pad = (n) => String(n).padStart(2, '0');
+            liveTimerEl.textContent = `${days}d : ${pad(hours)}h : ${pad(mins)}m : ${pad(secs)}s`;
+        }
+        setInterval(updateLiveCounter, 1000);
+        updateLiveCounter();
+
+        /* ==========================================
+           3. STARRY MUMBAI NIGHT CANVAS & CONFETTI
+        ========================================== */
+        const canvas = document.getElementById('starCanvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        let confettiParticles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initStars();
+        }
+
+        function initStars() {
+            stars = [];
+            const numStars = Math.min(110, Math.floor((canvas.width * canvas.height) / 11000));
+            for (let i = 0; i < numStars; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.8 + 0.5,
+                    alpha: Math.random(),
+                    speed: (Math.random() * 0.015) + 0.004,
+                    isGold: Math.random() > 0.35
+                });
+            }
+        }
+
+        function triggerConfettiBurst() {
+            for (let i = 0; i < 36; i++) {
+                confettiParticles.push({
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight * 0.75,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 1.2) * 9,
+                    size: Math.random() * 5 + 3,
+                    color: Math.random() > 0.3 ? '#ffd166' : '#38bdf8',
+                    alpha: 1
+                });
+            }
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw twinkling stars
+            for (let s of stars) {
+                s.alpha += s.speed;
+                if (s.alpha > 1 || s.alpha < 0.15) s.speed = -s.speed;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fillStyle = s.isGold
+                    ? `rgba(255, 209, 102, ${Math.max(0.1, Math.min(1, s.alpha))})`
+                    : `rgba(226, 232, 240, ${Math.max(0.1, Math.min(1, s.alpha))})`;
+                ctx.fill();
+            }
+
+            // Draw celebratory gold/blue sparkles if triggered
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.22; // gravity
+                p.alpha -= 0.018;
+
+                if (p.alpha <= 0) {
+                    confettiParticles.splice(i, 1);
+                } else {
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                }
+            }
+
+            requestAnimationFrame(animateCanvas);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /* ==========================================
+           4. VINYL SPIN VIBE BUTTON & LYRIC TICKER
+        ========================================== */
+        const vinylDisc = document.getElementById('vinylDisc');
+        const vibeSpinBtn = document.getElementById('vibeSpinBtn');
+        const vibeSpinIcon = document.getElementById('vibeSpinIcon');
+        const vibeSpinText = document.getElementById('vibeSpinText');
+        let isSpinning = false;
+
+        const tuChahiyeLyrics = [
+            "“Tu chahiye, tu chahiye... shaam-o-subah tu chahiye”",
+            "“Tu chahiye, tu chahiye... har martaba tu chahiye”",
+            "“Jitni dafa... zid ho meri, utni dafa... haan, tu chahiye”",
+            "“Haal-e-dil tujhko sunata... dil agar yeh bol paata”"
+        ];
+        let lyricIdx = 0;
+
+        function cycleLyric() {
+            lyricIdx = (lyricIdx + 1) % tuChahiyeLyrics.length;
+            const ticker = document.getElementById('lyricTickerText');
+            ticker.textContent = tuChahiyeLyrics[lyricIdx];
+            playTone("E5", "32n");
+        }
+
+        function toggleVinylSpin() {
+            isSpinning = !isSpinning;
+            vinylDisc.classList.toggle('playing', isSpinning);
+            vibeSpinIcon.textContent = isSpinning ? '⏸' : '▶';
+            vibeSpinText.textContent = isSpinning ? 'Vibing...' : 'Spin Vinyl';
+            playTone(isSpinning ? "E5" : "C5", "16n");
+        }
+
+        vibeSpinBtn.addEventListener('click', toggleVinylSpin);
+        vinylDisc.addEventListener('click', toggleVinylSpin);
+
+        /* ==========================================
+           5. 3D FLIP CARDS
+        ========================================== */
+        function toggleFlipCard(cardEl) {
+            cardEl.classList.toggle('flipped');
+            playTone("G5", "32n");
+        }
+
+        /* ==========================================
+           6. PANI PURI VS. BISCOFF MINI-GAME
+        ========================================== */
+        let puriCount = 0;
+        const puriCountDisplay = document.getElementById('puriCountDisplay');
+        const puriStatusMsg = document.getElementById('puriStatusMsg');
+        const servePuriBtn = document.getElementById('servePuriBtn');
+        const biscoffBtn = document.getElementById('biscoffBtn');
+
+        const puriMessages = [
+            "1 Pani Puri = 1 extra word in your next text message.",
+            "Teekha pani level: Increasing 🔥",
+            "Meetha pani skipped, pure spicy mode!",
+            "4 Puris down. Still pretending to be a dry texter?",
+            "5 Puris! Halfway to a full Mumbai street plate.",
+            "6 Puris: Bhaiya is struggling to keep up.",
+            "7 Puris: At this point you owe me a coffee date.",
+            "Okay wait, don't forget the Sukha Puri at the end! 🏆"
+        ];
+
+        servePuriBtn.addEventListener('click', () => {
+            puriCount++;
+            puriCountDisplay.textContent = puriCount;
+            puriCountDisplay.classList.add('scale-125');
+            setTimeout(() => puriCountDisplay.classList.remove('scale-125'), 180);
+
+            const msgIndex = Math.min(puriCount - 1, puriMessages.length - 1);
+            puriStatusMsg.textContent = puriMessages[msgIndex];
+            playTone(["C5", "E5", "G5"][puriCount % 3], "16n");
+        });
+
+        biscoffBtn.addEventListener('click', () => {
+            biscoffBtn.classList.remove('shake-veto');
+            void biscoffBtn.offsetWidth; // trigger reflow
+            biscoffBtn.classList.add('shake-veto');
+
+            puriStatusMsg.innerHTML = `<span class="text-red-400 font-bold">🚫 VETOED! Biscoff is strictly banned on this website.</span>`;
+            document.getElementById('catDialogueText').textContent = "Biscoff detected?! Hiss. 😾🚫";
+            playTone("C3", "8n");
+        });
+
+        /* ==========================================
+           7. FLOATING CAT COMPANION
+        ========================================== */
+        const catLines = [
+            "Meow. Scroll down, don't be dry. 🐾",
+            "Atif Aslam hits different at Marine Drive. 🎶",
+            "Hiss at Biscoff. 😾🚫",
+            "He actually asked 7 questions for this.",
+            "Marine Drive + Pani Puri > Everything.",
+            "“Just another guy” coded a whole cat for you."
+        ];
+        let catLineIndex = 0;
+
+        function petTheCat() {
+            catLineIndex = (catLineIndex + 1) % catLines.length;
+            const bubble = document.getElementById('catSpeechBubble');
+            const textEl = document.getElementById('catDialogueText');
+
+            bubble.classList.add('scale-90');
+            setTimeout(() => {
+                textEl.textContent = catLines[catLineIndex];
+                bubble.classList.remove('scale-90');
+            }, 120);
+
+            playTone(["A5", "C6"][catLineIndex % 2], "16n");
+        }
+
+        /* ==========================================
+           8. QUICK VERDICT / DRY TEXT TRANSLATOR
+        ========================================== */
+        let currentCopyString = "";
+
+        function selectVerdict(option) {
+            const box = document.getElementById('verdictResultBox');
+            const quoteEl = document.getElementById('verdictQuoteText');
+            const subEl = document.getElementById('verdictSubText');
+            const copyBtn = document.getElementById('copyVerdictBtn');
+
+            box.classList.remove('hidden');
+            copyBtn.textContent = "📋 Copy Reply to Send in DMs";
+
+            if (option === 1) {
+                quoteEl.textContent = "“hmm nice” (Translation: Secretly 9.5/10 impressed 🌟)";
+                subEl.textContent = "Status: Dry texter reputation protected, effort acknowledged.";
+            } else if (option === 2) {
+                quoteEl.textContent = "“Not bad for ‘just another guy’ 😼”";
+                subEl.textContent = "Status: Promoted from 'Just another guy' to 'Guy who knows HTML & Pritam tracks'.";
+            } else {
+                quoteEl.textContent = "“Okay fine, Pani Puri is on you 🍽️🌊”";
+                subEl.textContent = "Status: Priorities 100% sorted. Biscoff banned.";
+            }
+
+            currentCopyString = `${quoteEl.textContent} — (Served ${puriCount} Pani Puris on your website)`;
+            triggerConfettiBurst();
+            playTone("G5", "8n");
+        }
+
+        function copyVerdictText() {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = currentCopyString;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            const copyBtn = document.getElementById('copyVerdictBtn');
+            copyBtn.textContent = "✅ Copied! Now paste it in his chat";
+            playTone("C6", "16n");
+        }
+
+        // Start animation loop on window load
+        window.onload = function () {
+            resizeCanvas();
+            animateCanvas();
+        };
+    </script>
+</body>
+</html>
